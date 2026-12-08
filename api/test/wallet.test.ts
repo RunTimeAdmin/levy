@@ -137,6 +137,9 @@ describe("wallet.js chain names and explorer links", () => {
     };
   }
   const ARC_TESTNET = "0x" + (5042002).toString(16);
+  const FROM = "0x00000000000000000000000000000000000000aa";
+  const TOKEN = "0x00000000000000000000000000000000000000bb";
+  const SPENDER = "0x00000000000000000000000000000000000000cc";
 
   it("connects only once the wallet is really on Arc", async () => {
     const chain = { id: "0x1" };
@@ -169,7 +172,7 @@ describe("wallet.js chain names and explorer links", () => {
       throw new Error(method);
     });
     let sent: string | null = null;
-    const err = await wallet.approve("0xaa", "0xbb", "0xcc", 5n, (h: string) => { sent = h; }).then(
+    const err = await wallet.approve(FROM, TOKEN, SPENDER, 5n, (h: string) => { sent = h; }).then(
       () => null, (e: { hash?: string; unknown?: boolean; failed?: boolean }) => e);
     assert.equal(sent, hash, "the page learns the hash as soon as it is broadcast");
     assert.ok(err, "it does not resolve");
@@ -186,8 +189,46 @@ describe("wallet.js chain names and explorer links", () => {
       if (method === "eth_getTransactionReceipt") return { status: "0x0", transactionHash: hash, logs: [] };
       throw new Error(method);
     });
-    await assert.rejects(wallet.approve("0xaa", "0xbb", "0xcc", 5n),
+    await assert.rejects(wallet.approve(FROM, TOKEN, SPENDER, 5n),
       (e: { failed?: boolean; hash?: string }) => e.failed === true && e.hash === hash);
+  });
+
+  it("refuses a missing, malformed or zero target or spender before the wallet is asked to sign", async () => {
+    let sends = 0;
+    fakeWallet({ id: ARC_TESTNET }, (method) => {
+      if (method === "eth_sendTransaction") { sends++; return "0x" + "12".repeat(32); }
+      throw new Error(method);
+    });
+    const zero = "0x" + "0".repeat(40);
+    const bad = [undefined, null, "", "0x", "0xcc", zero, "0x" + "0".repeat(39) + "g",
+      ` ${SPENDER}`, `${SPENDER}00`, SPENDER.slice(0, 41), 42];
+    for (const a of bad) {
+      const why = a === zero ? /the zero address\. Nothing was sent/ : /not a valid address\. Nothing was sent/;
+      const label = `address ${JSON.stringify(a)}`;
+      // The approval's spender, then the target of every kind of transaction.
+      await assert.rejects(wallet.approve(FROM, TOKEN, a, 5n), why, `spender, ${label}`);
+      await assert.rejects(wallet.approve(FROM, a, SPENDER, 5n), why, `token, ${label}`);
+      await assert.rejects(wallet.subscribe(FROM, a, 1n, "0x" + "0".repeat(64)), why, `subscribe, ${label}`);
+      await assert.rejects(wallet.createPlan(FROM, a, { price: 1n, cycleSeconds: 60, trialSeconds: 0, maxFailed: 3 }), why, `createPlan, ${label}`);
+      await assert.rejects(wallet.changePlan(FROM, a, 1n, 2n), why, `changePlan, ${label}`);
+      await assert.rejects(wallet.manage(FROM, a, "cancel", 1n), why, `manage, ${label}`);
+    }
+    assert.equal(sends, 0, "the wallet was never asked to sign");
+  });
+
+  it("hands a valid target and a checksummed spender to the wallet unchanged", async () => {
+    const hash = "0x" + "34".repeat(32);
+    let tx: { to?: string; data?: string } = {};
+    fakeWallet({ id: ARC_TESTNET }, (method, params) => {
+      if (method === "eth_sendTransaction") { tx = (params as Array<typeof tx>)[0]; return hash; }
+      if (method === "eth_getTransactionReceipt") return { status: "0x1", transactionHash: hash, logs: [] };
+      throw new Error(method);
+    });
+    const usdc = "0x3600000000000000000000000000000000000000";
+    const spender = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
+    await wallet.approve(FROM, usdc, spender, 5n);
+    assert.equal(tx.to, usdc);
+    assert.equal(tx.data, "0x095ea7b3" + spender.slice(2).toLowerCase().padStart(64, "0") + "5".padStart(64, "0"));
   });
 
   it("points to the faucet on Arc testnet only", () => {
