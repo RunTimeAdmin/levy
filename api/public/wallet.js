@@ -46,6 +46,22 @@ const LevyWallet = (() => {
   const word = (n) => BigInt(n).toString(16).padStart(64, "0");
   const addr = (a) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
+  /**
+   * `a`, if it can receive a transaction or an approval: 0x and 40 hex digits,
+   * and not the zero address, which is never the Levy contract, the USDC token
+   * or a spender. Every transaction's target and every approval's spender is
+   * checked here before the wallet is asked to sign. The pages already refuse a
+   * server with no contract configured; this also stops a stale or altered
+   * config, or a page bug, at the last step. A missing target would ask the
+   * wallet to deploy the calldata as a contract.
+   */
+  function target(a) {
+    const stop = (why) => new Error(`Levy stopped before asking your wallet to sign: ${why}. Nothing was sent.`);
+    if (typeof a !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(a)) throw stop("the address it was given is not a valid address");
+    if (/^0x0{40}$/.test(a)) throw stop("the address it was given is the zero address");
+    return a;
+  }
+
   /** A wallet error in plain words, with the next step where there is one. */
   function friendly(e) {
     const code = e?.code ?? e?.data?.code;
@@ -106,7 +122,7 @@ const LevyWallet = (() => {
    * reverted throws with `hash` and `failed`.
    */
   async function send(from, to, data, onSent) {
-    const hash = await rpc("eth_sendTransaction", [{ from, to, data }]);
+    const hash = await rpc("eth_sendTransaction", [{ from, to: target(to), data }]);
     if (onSent) onSent(hash);
     for (let i = 0; i < 120; i++) {
       const r = await receipt(hash);
@@ -119,8 +135,9 @@ const LevyWallet = (() => {
     throw Object.assign(new Error(`Transaction ${hash} was sent, but its result could not be confirmed yet.`), { hash, unknown: true });
   }
 
-  const approve = (from, token, spender, amount, onSent) =>
-    send(from, token, SEL.approve + addr(spender) + word(amount), onSent);
+  // async, so a refused spender rejects the promise like every other failure.
+  const approve = async (from, token, spender, amount, onSent) =>
+    send(from, token, SEL.approve + addr(target(spender)) + word(amount), onSent);
 
   /** The new subscription in a subscribe receipt, from Subscribed (data: nextChargeAt, then ref). */
   function subscribedFrom(r, manager) {
