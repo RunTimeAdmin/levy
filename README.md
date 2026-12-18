@@ -1,12 +1,30 @@
 # Levy: Subscription Billing on Arc
 
-Pull-based USDC subscription billing for Arc, like Stripe Billing for a chain where USDC is the gas token. Merchants define plans, subscribers approve a USDC allowance once and subscribe, and a keeper triggers each cycle's pull. Dunning, proration, signed webhooks and invoice records are built in. The protocol takes a 1% fee on collected payments.
+Pull-based USDC subscription billing on Arc, with the dunning rules enforced by the contract. Anyone can call `charge()`, but it can only move a subscriber's pre-approved USDC to that plan's merchant, and a failed pull counts only on the dunning schedule: 1, 3, then 7 days apart. A stranger who calls `charge()` every day can't pause a subscription any sooner than the keeper would.
 
-Charging is permissionless by design: anyone can call `charge()`, but it can only move the subscriber's pre-approved USDC to that plan's merchant.
+A late keeper doesn't shift the billing date either, since the next charge moves one cycle on from the stored date. Nine fuzzed invariants run in CI, among them that recorded failures follow the schedule however often `charge()` gets called, and that a subscription never holds more credit than the USDC it has paid.
 
 **Status:** contracts, keeper (charging, dunning, webhooks, allowance warnings), API with wallet sign-in, merchant dashboard, customer portal and checkout page are built and tested. Contracts: 77 tests green (68 unit + 9 invariants; CI fuzzes invariants at 1000 runs x depth 40). Keeper: 76 tests green. API: 60 tests green. **On Arc testnet: the current deployment is from 2026-10-24 (see Deployments) and soak 2 on it started 2026-10-26. Manager v2 is built on the `docs/manager-v2-design` branch and not deployed. Not on mainnet. Not audited.** Known open issues are listed in `SECURITY_REVIEW.md` §9.
 
 **Read next:** [Wiki](docs/wiki/Home.md) · [Getting started](docs/wiki/Getting-Started.md) · [Merchant guide](docs/merchant-guide.md) · [Spec](SPEC.md) · [Security](SECURITY.md) · [Whitepaper](https://getlevy.xyz/whitepaper.html) · [getlevy.xyz](https://getlevy.xyz)
+
+A daily griefer against a plan with `maxFailed = 2`, once the subscriber's allowance runs out (`test_dailyGrieferCannotPauseBeforeTheSchedule` in `test/FailureCooldown.t.sol`):
+
+```
+day 0       charge()   pull fails: failure 1
+day 1       charge()   failure 2: PAST_DUE
+day 2-3     charge()   reverts RetryTooSoon
+day 4       charge()   failure 3
+day 5-10    charge()   reverts RetryTooSoon
+day 11      charge()   failure 4: auto-paused
+```
+
+Around that sits what Stripe Billing users expect. Merchants define plans from a dashboard. Subscribers approve a USDC allowance once, or sign a Permit2 permit, through a checkout page. A keeper charges each cycle, retries, delivers Ed25519-signed webhooks and warns when an allowance runs low. Plan changes are prorated, and invoices export as CSV. USDC is Arc's gas token, so the keeper pays gas in USDC too. The protocol takes 1% of each payment.
+
+```bash
+git clone --recurse-submodules https://github.com/RunTimeAdmin/levy.git && cd levy
+forge test        # the schedule above is test/FailureCooldown.t.sol
+```
 
 ## What's in the repo
 
