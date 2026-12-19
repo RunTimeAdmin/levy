@@ -10,11 +10,11 @@
     "test:integration": "node --import tsx --test test/integration.test.ts"
   },
   "dependencies": {
-    "viem": "^2.58.10"
+    "viem": "^2.58.13"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "tsx": "^4.19.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }
 }
