@@ -123,7 +123,7 @@ Known issues are in `docs/wiki/Security.md`.
 levy/
 ├── src/                # Foundry: SubscriptionManager, FeeRouter, IPermit2
 ├── script/             # Deploy.s.sol (Arc testnet / mainnet)
-├── test/               # 77 tests: 68 unit (incl. deploy script), 9 invariants
+├── test/               # 106 tests: 97 unit (incl. deploy script), 9 invariants
 ├── foundry.toml
 ├── keeper/             # indexer, charge loop, dunning, webhook delivery, allowance checks
 ├── api/                # Fastify API + merchant dashboard, customer portal, checkout

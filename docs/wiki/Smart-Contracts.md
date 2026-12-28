@@ -116,7 +116,7 @@ The interface declares `permit(owner, permitSingle, signature)`, `transferFrom(f
 
 ## Invariants checked by the tests
 
-The suite has 77 tests: 68 unit tests (52 in `Levy.t.sol`, 9 in `FailureCooldown.t.sol`, 7 for the deploy script) and 9 fuzzed invariants. A handler throws random plans, approvals, subscriptions, charges, plan changes, pauses, resumes, cancels and sweeps at the system. Defaults are 256 runs at depth 15, and the `ci` profile runs 1,000 at depth 40.
+The suite has 106 tests: 97 unit tests (52 in `Levy.t.sol`, 29 in `ChargePaths.t.sol`, 9 in `FailureCooldown.t.sol`, 7 for the deploy script) and 9 fuzzed invariants. A handler throws random plans, approvals, subscriptions, charges, plan changes, pauses, resumes, cancels and sweeps at the system. Defaults are 256 runs at depth 15, and the `ci` profile runs 1,000 at depth 40.
 
 | Invariant | Meaning |
 |---|---|

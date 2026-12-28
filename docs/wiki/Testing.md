@@ -8,15 +8,16 @@ The counts come from the test sources.
 
 | Suite | Tests | Made up of |
 |---|---|---|
-| Contracts | 77 | 68 unit tests (52 + 9 + 7) and 9 invariants |
-| Keeper | 81 | 70 unit tests and 11 anvil integration tests |
-| API | 63 | 38 endpoint tests and 25 wallet tests |
+| Contracts | 106 | 97 unit tests (52 + 29 + 9 + 7) and 9 invariants |
+| Keeper | 110 | 99 unit tests and 11 anvil integration tests |
+| API | 79 | 54 endpoint tests (38 + 16) and 25 wallet tests |
 
 ## Contract tests
 
 | File | Tests | Covers |
 |---|---|---|
 | `test/Levy.t.sol` | 52 | Core behaviour, below |
+| `test/ChargePaths.t.sol` | 29 | Fee math, how a pull succeeds or fails, and who may call what in which state |
 | `test/FailureCooldown.t.sol` | 9 | The on-chain dunning schedule against a griefer |
 | `test/Deploy.t.sol` | 7 | The deploy script's checks |
 | `test/LevyInvariant.t.sol` | 9 invariants | Properties that must hold after any action sequence |
@@ -25,6 +26,8 @@ The counts come from the test sources.
 `MockPermit2` implements the real Permit2 EIP-712 scheme and, like the real one, pulls through the owner's ERC-20 approval and refuses a pull once the allowance's expiration has passed, so tests sign genuine permits with `vm.sign`. Amounts are 6-decimal USDC units: `PRICE = 10_000_000` is 10 USDC, and 1 USDC = 1,000,000 units. Tests jump to billing dates with `vm.warp`.
 
 **`Levy.t.sol`** by group: plan creation (4: the stored plan, zero price, the 1-day minimum cycle, a trial longer than the cycle); subscribe (6: trial or not, the merchant reference, no allowance, unknown plan); charge (10: the 99/1 split, charging early, a failure recorded without reverting, PAST_DUE then auto-pause, resume, a `maxFailed` of 200 that once overflowed `uint8`, resume never billing paused cycles, credit surviving a failed pull); back-billing after failures (4: a PAST_DUE recovery pulls one cycle, a recovery starts a fresh cycle, a charge after an outage skips the ended cycles, a late charge keeps the billing date); proration (6: upgrade and downgrade credit, no credit from a trial, no change without a payment, same plan, another merchant's plan); regressions for unbacked credit (2); pause, cancel and access (3); merchant resume (4: the merchant cannot resume the subscriber's pause or an auto-pause, can resume its own, and the subscriber can resume the merchant's); fee rounding (1); FeeRouter sweep and the two-step treasury move (2); Permit2 (10: the full flow, a front-run permit with enough allowance, with less than one cycle and with an expired allowance, only the signer can submit, wrong spender, token or signature, a direct allowance taking priority).
+
+**`ChargePaths.t.sol`** by group: fee math and credit (7: the fee is the pulled amount / 100 rounded down and the merchant gets the rest, fuzzed over any price and checked at the rounding edges and at the largest amount Permit2 carries; credit is spent first and carries no fee); pull outcomes (7: a token that returns false instead of reverting, the Permit2 fallback and its `uint160` limit, an allowance without the balance, a trial's first charge, a `maxFailed` of 1); guards (11: unknown, paused and cancelled subscriptions, the exact billing second, strangers refused on pause and resume, only the subscriber changing plans, plan limits); constructors and FeeRouter edges (4).
 
 **`FailureCooldown.t.sol`** covers the spacing of recorded failures. A second failing `charge()` in the same block or in a looped transaction reverts `RetryTooSoon`. `retryGap` reads 1, 3 and 7 days. Failures land only on days 0, 1, 4 and 11, so a griefer calling daily records four failures and cannot pause before day 11. A top-up inside a gap is collected at once, a success is never held back, resume clears the timer, and a funded subscriber is unaffected. See [Dunning and Failures](Dunning-and-Failures.md).
 
@@ -46,13 +49,14 @@ The counts come from the test sources.
 | `managerHoldsNothing` | The manager's USDC balance is always 0 |
 | `noBackToBackCharges` | A successful `charge()` never leaves its subscription chargeable, so missed cycles are never pulled back to back |
 
-`foundry.toml` sets 256 runs at depth 15 by default and 1000 runs at depth 40 under the `ci` profile; the resume bug only showed up past depth 15. There are no stateless fuzz tests, so the invariant suite is the fuzzing. See also [Smart Contracts](Smart-Contracts.md).
+`foundry.toml` sets 256 runs at depth 15 by default and 1000 runs at depth 40 under the `ci` profile; the resume bug only showed up past depth 15. `ChargePaths.t.sol` adds two stateless fuzz tests, for the fee split and for the fee on a cycle partly paid from credit. See also [Smart Contracts](Smart-Contracts.md).
 
 ## Keeper tests
 
 | File | Tests | Covers |
 |---|---|---|
 | `webhooks.test.ts` | 36 | Canonical JSON; Ed25519 signing; key loading from file, base64 seed and PEM; moving an older key without ever replacing one; the published public key; signing only the rows the keeper queued; the 1m, 5m, 15m, 1h, then 6h backoff and the 24 h dead letter; event mapping; fan-out and fairness; live HTTP delivery (signature headers, redirects and private addresses refused, an endless body, parallel endpoints, one request at a time per endpoint, coarse errors); webhook URL policy |
+| `keeper-unit.test.ts` | 29 | The indexer and the charge loop over an in-memory fake chain: chunked scans, the cursor staying put when a chunk fails, logs handled in chain order, the 1m, 5m, 15m, 1h, then 6h backoff after a charge that reverts or cannot be sent, dunning retries, and one low-allowance warning per subscriber |
 | `config.test.ts` | 15 | Configuration defaults and valid values, ten bad values refused at startup instead of loading as NaN or 0, and the RPC URL's key kept out of logs and errors |
 | `dunning.test.ts` | 6 | Retry times of 1, 3 and 7 days, clamping, persistence |
 | `dedup.test.ts` | 4 | Collapsing duplicate USDC transfer logs (EIP-7708) |
@@ -68,6 +72,8 @@ The integration test spawns `anvil --port 8546` (chain 31337), reads its printed
 ## API tests
 
 `api.test.ts` (38) starts the real Fastify server on an ephemeral port over a seeded temporary SQLite database, with three real keys (a merchant, a subscriber and a second merchant) that sign in with genuine EIP-4361 signatures. Groups: `formatUsdc` (1); sign-in (6: message bound to origin and chain, the sign-in and logout round trip, reused nonce, wrong wallet, malformed input, every private endpoint demanding a session); cookie sessions (5: `__Host-` cookie attributes, origin check on writes, logout, the local http variant); public endpoints (6, among them the webhook public key, which answers 503 until the keeper has published one); data scoped to the signed-in address (6); webhook management (7: scoping, unsafe URLs, URLs over 2048 characters, the 5-per-merchant cap, also under concurrent registrations); configuration (3: the production origin requirement, a plain origin normalized, anything else refused); static pages and their headers (4: the pages, their Content-Security-Policy, none on API responses, nosniff everywhere and no-store on the API). See [Authentication](Authentication.md) and [API Reference](API-Reference.md).
+
+`auth.test.ts` (16) covers the edges of sign-in: expired sessions and challenges refused, only a token's hash stored, logout ending one session, the cap of 10,000 pending challenges, the exact `Bearer ` scheme, no falling back to the cookie when an Authorization header is present, the Origin rule for cookie sessions only, and a session reaching only its own address.
 
 `wallet.test.ts` (25) guards the hand-written browser code in `api/public/wallet.js` against the contract ABIs in `keeper/abi/`: 10 function selectors, the event topics, the getter field order and the `createPlan` argument order. It also covers the plan-change quote, plain-language wallet errors, exact USDC amounts, the check that the wallet is really on Arc, the refusal of a missing, malformed or zero target or spender before the wallet is asked to sign, a missing receipt reported as unknown, reverted transactions, and the faucet and explorer links. See [Dashboard, Portal and Checkout](Dashboard-Portal-and-Checkout.md).
 
@@ -104,11 +110,11 @@ forge test --match-path test/FailureCooldown.t.sol
 
 cd keeper && npm ci
 npx tsc --noEmit                      # typecheck
-npm test                              # 81 tests; the integration test needs anvil on PATH
+npm test                              # 110 tests; the integration test needs anvil on PATH
 npm run test:integration              # the anvil test alone
 node --import tsx --test test/dunning.test.ts   # one file
 
-cd api && npm ci && npx tsc --noEmit && npm test    # 63 tests
+cd ../api && npm ci && npx tsc --noEmit && npm test    # 79 tests
 ```
 
 Node 24 is expected (22.13 or later also works, since `node:sqlite` is built in). Foundry provides `forge` and `anvil`. See [Getting Started](Getting-Started.md) for the full setup.
@@ -120,14 +126,17 @@ The soak (`ops/testnet-soak.md`) is the end-to-end test: a week of real billing 
 ## Source files
 
 - [test/Levy.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/Levy.t.sol)
+- [test/ChargePaths.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/ChargePaths.t.sol)
 - [test/FailureCooldown.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/FailureCooldown.t.sol)
 - [test/Deploy.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/Deploy.t.sol)
 - [test/LevyInvariant.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/LevyInvariant.t.sol)
 - [test/mocks/MockUSDC.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/mocks/MockUSDC.sol)
 - [test/mocks/MockPermit2.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/mocks/MockPermit2.sol)
 - [keeper/test/integration.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/test/integration.test.ts)
+- [keeper/test/keeper-unit.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/test/keeper-unit.test.ts)
 - [keeper/test/webhooks.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/test/webhooks.test.ts)
 - [api/test/api.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/test/api.test.ts)
+- [api/test/auth.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/test/auth.test.ts)
 - [api/test/wallet.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/test/wallet.test.ts)
 - [.github/workflows/ci.yml](https://github.com/RunTimeAdmin/levy/blob/main/.github/workflows/ci.yml)
 - [foundry.toml](https://github.com/RunTimeAdmin/levy/blob/main/foundry.toml)

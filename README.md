@@ -84,7 +84,7 @@ forge build
 forge test
 FOUNDRY_PROFILE=ci forge test        # deeper invariant fuzzing, as CI runs it
 cd keeper && npm install && npm test # unit tests + anvil integration test (needs anvil on PATH)
-cd api && npm install && npm test
+cd ../api && npm install && npm test
 ```
 
 CI (`.github/workflows/ci.yml`) runs the contract tests, the keeper and API typechecks and tests, fails if `keeper/abi/*.json` no longer matches the contracts, and builds both Docker images, then starts the API container to check that it serves the pages and enforces sign-in. After changing a contract, regenerate with `forge inspect <Contract> abi --json > keeper/abi/<Contract>.json` (and `bytecode` into the `.bin`).

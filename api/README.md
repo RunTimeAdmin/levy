@@ -145,5 +145,5 @@ with the database) writes is dead-lettered, never signed.
 ## Tests
 
 ```bash
-npm test   # 61 tests, seeded temp DB, ephemeral port, real wallet signatures
+npm test   # 79 tests, seeded temp DB, ephemeral port, real wallet signatures
 ```
