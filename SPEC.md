@@ -1,6 +1,6 @@
 # LEVY: Subscription Billing on Arc
 
-**Status:** living build doc, updated 2026-10-27. Contracts, keeper, API, merchant dashboard, customer portal and checkout are built and tested. The contracts are deployed on Arc testnet for the M4 soak (addresses in README, Deployments); nothing is on mainnet. Soak 1 ran from 2026-10-07 to 2026-10-24; the contracts with the fixes from the 2026-10-24 review were deployed that day, and soak 2 on them started 2026-10-26. Manager v2 (`docs/manager-v2-design.md`) is built on the `docs/manager-v2-design` branch and not deployed; it gets an external audit and soak 3 before mainnet. Verified chain facts are in `VERIFICATION.md`.
+**Status:** living build doc, updated 2026-10-27. Contracts, keeper, API, merchant dashboard, customer portal and checkout are built and tested. The contracts are deployed on Arc testnet for the M4 soak (addresses in README, Deployments); nothing is on mainnet. Soak 1 ran from 2026-10-07 to 2026-10-24; the current contracts were deployed that day, and soak 2 on them started 2026-10-26. Manager v2 (`docs/manager-v2-design.md`) is built on the `docs/manager-v2-design` branch and not deployed; it gets an external audit and soak 3 before mainnet. Verified chain facts are in `VERIFICATION.md`.
 **One-liner:** Stripe Billing for Arc. Merchants create plans, subscribers approve a USDC allowance once, Levy pulls USDC every cycle with dunning, proration, webhooks and invoice records built in.
 
 ## Why this, why Arc, why now
@@ -92,7 +92,7 @@ This is not a security product, but it holds other people's money rails. Non-neg
 - Invariant fuzzing in Foundry: fee math, proration bounds, state machine transitions.
 - Testnet soak: run the keeper against testnet for at least a week of simulated cycles before mainnet.
 
-Open issues and the self-review are in `SECURITY_REVIEW.md`; the math audit is in `FEE_MATH_AUDIT.md`.
+Known issues are in `docs/wiki/Security.md`.
 
 ## Build phases
 
@@ -125,8 +125,6 @@ levy/
 ├── script/             # Deploy.s.sol (Arc testnet / mainnet)
 ├── test/               # 77 tests: 68 unit (incl. deploy script), 9 invariants
 ├── foundry.toml
-├── FEE_MATH_AUDIT.md   # fee + proration math audit
-├── SECURITY_REVIEW.md  # adversarial self-review and open issues
 ├── keeper/             # indexer, charge loop, dunning, webhook delivery, allowance checks
 ├── api/                # Fastify API + merchant dashboard, customer portal, checkout
 ├── ops/                # Dockerfiles, docker-compose, systemd unit, .env example, monitoring runbook, multisig plan

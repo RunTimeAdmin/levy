@@ -36,9 +36,9 @@ forge test        # the schedule above is test/FailureCooldown.t.sol
 | `keeper/` | TypeScript service: indexes events, charges due subscriptions, runs dunning, delivers signed webhooks, warns when allowances run low. See `keeper/README.md` |
 | `api/` | Fastify API plus the merchant dashboard, customer portal and checkout page. See `api/README.md` |
 | `ops/` | Dockerfiles, docker-compose, systemd unit, env example, monitoring runbook and treasury multisig guide |
-| `docs/` | Merchant guide, dunning email copy, use cases, external review records, and the project wiki (`docs/wiki/`) |
+| `docs/` | Merchant guide, dunning email copy, use cases, and the project wiki (`docs/wiki/`) |
 | `site/` | Static landing page, whitepaper (`whitepaper.html`, with a PDF built from it), public merchant docs (`docs.html`, from `docs/merchant-guide.md`) and security policy |
-| `SPEC.md`, `SECURITY_REVIEW.md`, `FEE_MATH_AUDIT.md`, `VERIFICATION.md` | Design spec, adversarial self-review, math audit, verified Arc facts |
+| `SPEC.md`, `VERIFICATION.md` | Design spec, verified Arc facts |
 | `SECURITY.md` | How to report a vulnerability: contact, scope, testing rules and what we commit to |
 
 ## Architecture at a glance
@@ -138,8 +138,7 @@ Webhook URLs must be https on port 443 at a public address (checked at registrat
 | [Merchant guide](docs/merchant-guide.md) | Plans, webhooks and signature verification, checkout links, dunning (public copy: [getlevy.xyz/docs.html](https://getlevy.xyz/docs.html)) |
 | [SPEC.md](SPEC.md) | The design spec |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
-| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Adversarial self-review and review history |
-| [FEE_MATH_AUDIT.md](FEE_MATH_AUDIT.md) | Audit of every arithmetic operation |
+| [Security](docs/wiki/Security.md) | Threat model, controls and known issues |
 | [VERIFICATION.md](VERIFICATION.md) | Verified Arc chain facts |
 | [keeper/README.md](keeper/README.md), [api/README.md](api/README.md) | Service details and configuration |
 | [Whitepaper](https://getlevy.xyz/whitepaper.html) | The protocol described end to end |

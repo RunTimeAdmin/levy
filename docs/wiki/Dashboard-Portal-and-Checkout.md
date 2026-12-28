@@ -124,7 +124,7 @@ Scripts load only from the app's own origin and never inline, so an injected `<s
 
 ## Known limitations
 
-The first two are open items 7 and 8 in SECURITY_REVIEW.md section 9 (see [Security.md](Security.md)).
+The first two are known issues 7 and 8 in [Security](Security.md#known-issues).
 
 - **Checkout recovery is per browser and short-lived (item 7).** A second tab that connected before the first tab broadcast does not stop at the pending record: its confirm handler loads the record but never checks `subscribeHash`. The record expires after a day and is lost if storage is blocked. The planned fix keeps the order longer, coordinates tabs and reconciles with the chain before offering another subscribe. Repeat subscriptions per wallet and plan can be legitimate, so they are not banned.
 - **Portal top-up can repeat (item 8).** It adds rounds to the allowance it reads at click time and re-enables its buttons after an unknown outcome. An approval that mined but whose receipt could not be read can be topped up twice. Only the allowance changes; no funds move. The planned fix stores the target total, as checkout does.
@@ -140,5 +140,4 @@ The first two are open items 7 and 8 in SECURITY_REVIEW.md section 9 (see [Secur
 - [api/public/wallet.js](https://github.com/RunTimeAdmin/levy/blob/main/api/public/wallet.js), [api/public/auth.js](https://github.com/RunTimeAdmin/levy/blob/main/api/public/auth.js), [api/public/network.js](https://github.com/RunTimeAdmin/levy/blob/main/api/public/network.js), [api/public/app.css](https://github.com/RunTimeAdmin/levy/blob/main/api/public/app.css)
 - [api/src/server.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/src/server.ts)
 - [api/test/wallet.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/test/wallet.test.ts)
-- [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md)
 - [docs/merchant-guide.md](https://github.com/RunTimeAdmin/levy/blob/main/docs/merchant-guide.md)

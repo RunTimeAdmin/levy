@@ -32,9 +32,9 @@ Out of scope: Arc itself, USDC, Permit2 and wallets (report those to their owner
 ## What we commit to
 
 - We acknowledge every report within 3 business days and keep you updated until it is resolved.
-- We fix confirmed issues before mainnet, and credit you in our security review if you would like that.
+- We fix confirmed issues before mainnet, and credit you if you would like that.
 - We will not pursue or support legal action against research that follows this policy in good faith.
 
 Levy does not run a paid bug bounty yet.
 
-Known open issues from our own and external reviews are listed in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) section 9.
+Known issues are listed in [docs/wiki/Security.md](docs/wiki/Security.md#known-issues).

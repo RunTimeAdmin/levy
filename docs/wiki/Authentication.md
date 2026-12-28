@@ -130,4 +130,3 @@ The challenge route is the one unauthenticated endpoint that writes to the datab
 - [api/test/api.test.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/test/api.test.ts)
 - [api/README.md](https://github.com/RunTimeAdmin/levy/blob/main/api/README.md)
 - [ops/nginx-app.conf.example](https://github.com/RunTimeAdmin/levy/blob/main/ops/nginx-app.conf.example)
-- [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md)

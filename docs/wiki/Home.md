@@ -2,7 +2,7 @@
 
 Levy is pull-based USDC subscription billing on Arc. A merchant creates a plan, a subscriber approves a USDC allowance once, and a keeper triggers each cycle's payment. The protocol keeps 1% of every collected payment and sends the rest to the merchant.
 
-> **Status.** Levy runs on Arc testnet only. Nothing is on mainnet and nothing is audited. The first testnet soak ran from 2026-10-07 to 2026-10-24; the second runs against the contracts deployed on 2026-10-24 with the fixes from that day's review. Current contracts: SubscriptionManager `0xea24ac9c1217a671139d93225fdcf19ea3c4df4e` and FeeRouter `0x9e62309243da8be600a718a323fbbdfce00f3ce8`. See [Deployment](Deployment.md) and [Security](Security.md).
+> **Status.** Levy runs on Arc testnet only. Nothing is on mainnet and nothing is audited. The first testnet soak ran from 2026-10-07 to 2026-10-24; the second runs against the contracts deployed on 2026-10-24 with that day's fixes. Current contracts: SubscriptionManager `0xea24ac9c1217a671139d93225fdcf19ea3c4df4e` and FeeRouter `0x9e62309243da8be600a718a323fbbdfce00f3ce8`. See [Deployment](Deployment.md) and [Security](Security.md).
 
 ## How it works
 
@@ -58,7 +58,7 @@ Levy is pull-based USDC subscription billing on Arc. A merchant creates a plan, 
 | [Deployment](Deployment.md) | Deploying contracts, the keeper and the API |
 | [Monitoring and Maintenance](Monitoring-and-Maintenance.md) | Alerts, checks and routine work |
 | [Testing](Testing.md) | Unit, invariant, integration and CI tests |
-| [Security](Security.md) | Threat model, protections and review history |
+| [Security](Security.md) | Threat model, protections and known issues |
 
 ## By role
 
@@ -73,8 +73,6 @@ Levy is pull-based USDC subscription billing on Arc. A merchant creates a plan, 
 |---|---|
 | [README](https://github.com/RunTimeAdmin/levy/blob/main/README.md) | Overview, deployments and development commands |
 | [SPEC.md](https://github.com/RunTimeAdmin/levy/blob/main/SPEC.md) | The design spec |
-| [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md) | Adversarial self-review and open items |
-| [FEE_MATH_AUDIT.md](https://github.com/RunTimeAdmin/levy/blob/main/FEE_MATH_AUDIT.md) | Audit of every arithmetic operation |
 | [VERIFICATION.md](https://github.com/RunTimeAdmin/levy/blob/main/VERIFICATION.md) | Verified Arc chain facts |
 | [ops/testnet-soak.md](https://github.com/RunTimeAdmin/levy/blob/main/ops/testnet-soak.md) | The testnet soak plan and log |
 

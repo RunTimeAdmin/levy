@@ -36,7 +36,7 @@ PAST_DUE is a label, not a lock. TRIAL, ACTIVE and PAST_DUE are all chargeable, 
 
 Only failing calls are held back. If the pull would succeed, `charge` collects at once, even inside a gap, so a subscriber who tops up is collected by the next call (`test_topUpDuringTheGapIsCollected`, `test_successIsNeverHeldBack`).
 
-**Why a stranger cannot accelerate it.** `charge` is permissionless, so the gaps are enforced in the contract and not only by the keeper. A failing call inside the window reverts `RetryTooSoon`, and several calls in one transaction revert the whole transaction (`test_loopInOneTransactionReverts`). A griefer who calls every day records failures only on days 0, 1, 4 and 11, the days the keeper would (`test_dailyGrieferCannotPauseBeforeTheSchedule`). Earlier versions were weaker: back-to-back failures in one block (finding H-1, 2026-09-25 review), then a flat one-day gap that allowed a pause on day 3 instead of day 11 (finding 2, 2026-10-02 review). The current testnet deployment enforces the schedule.
+**Why a stranger cannot accelerate it.** `charge` is permissionless, so the gaps are enforced in the contract and not only by the keeper. A failing call inside the window reverts `RetryTooSoon`, and several calls in one transaction revert the whole transaction (`test_loopInOneTransactionReverts`). A griefer who calls every day records failures only on days 0, 1, 4 and 11, the days the keeper would (`test_dailyGrieferCannotPauseBeforeTheSchedule`). Earlier versions were weaker: back-to-back failures in one block, then a flat one-day gap that allowed a pause on day 3 instead of day 11. The current testnet deployment enforces the schedule.
 
 ## Earliest auto-pause
 
@@ -72,7 +72,7 @@ flowchart LR
 - `failedAttempts` resets to 0 and `lastFailedAt` is deleted, so the next failure is recorded at once instead of being held for a day (`test_resumeResetsTheTimer`).
 - The status becomes ACTIVE.
 
-A resumed subscription whose allowance is still empty starts a full new run: its next failure counts as failure 1 and sends a new `dunning.started`. Pausing and resuming has the same effect, so a subscriber can restart the run. The cost falls on the keeper, which pays gas for at most 2m failing transactions per run (`SECURITY_REVIEW.md` section 3).
+A resumed subscription whose allowance is still empty starts a full new run: its next failure counts as failure 1 and sends a new `dunning.started`. Pausing and resuming has the same effect, so a subscriber can restart the run. The cost falls on the keeper, which pays gas for at most 2m failing transactions per run.
 
 ## The keeper's side
 
@@ -87,7 +87,7 @@ A `Charged` event deletes the row, and so does `Resumed`. PAST_DUE subscriptions
 
 `LEVY_DUNNING_DAYS` can lengthen the gaps but never shorten them, and longer gaps push the auto-pause out by the same amount. A retry earlier than `retryGap` allows reverts `RetryTooSoon`, which the keeper treats like any non-payment error: it re-reads the subscription and backs off 1 minute, 5, 15, 1 hour, then every 6 hours (in memory, so a restart tries once more). A charge that reverts because USDC refuses a payout gets the same backoff.
 
-A successful retry starts a fresh cycle at the payment: `nextChargeAt` becomes the payment time plus one cycle, and the overdue time is forgiven, as with resume. However long the subscription was failing (a daily plan that failed for four days, say), the recovery pulls one cycle and the next charge is a full cycle away. Before the 2026-10-24 review the retry advanced the date one cycle from the missed one, so such a subscription was still overdue and was charged again at once, once per missed cycle.
+A successful retry starts a fresh cycle at the payment: `nextChargeAt` becomes the payment time plus one cycle, and the overdue time is forgiven, as with resume. However long the subscription was failing (a daily plan that failed for four days, say), the recovery pulls one cycle and the next charge is a full cycle away. Before 2026-10-24 the retry advanced the date one cycle from the missed one, so such a subscription was still overdue and was charged again at once, once per missed cycle.
 
 ## Webhooks during dunning
 
@@ -138,4 +138,3 @@ A subscriber fixes a failing subscription by topping up USDC or approving more. 
 - [keeper/src/config.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/src/config.ts)
 - [docs/dunning-copy.md](https://github.com/RunTimeAdmin/levy/blob/main/docs/dunning-copy.md)
 - [docs/merchant-guide.md](https://github.com/RunTimeAdmin/levy/blob/main/docs/merchant-guide.md)
-- [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md)

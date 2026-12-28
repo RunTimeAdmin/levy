@@ -18,7 +18,7 @@ The terms Levy's code, API and docs use, in alphabetical order, with where each 
 | Dead letter | A webhook delivery given up on: status `dead` once its next retry would pass 24 hours of age (last attempt about 19 h 21 min), or when its webhook is deleted or deactivated | `webhook_deliveries.status`, `nextRetryAt` in `keeper/src/webhooks.ts` |
 | Delivery id | `{16 hex digits}-{row id}`: a random prefix fixed per database and the `webhook_deliveries` row id, sent as `X-Levy-Delivery` and covered by the signature. It is the same across retries of one delivery and never reused, so receivers use it to drop duplicates | `signedContent`, `LevyDb.deliveryEpoch` |
 | Dunning | Handling of failed payments: an on-chain failure counter with spaced recording, an off-chain retry schedule, and webhooks | `_recordFailure`, `retryGap`, `keeper/src/dunning.ts`, `dunning` table, `GET /api/dunning` |
-| FEE_BPS | The constant `100`. Despite the name it is a divisor: `fee = amount / 100`, which is 1% rounded down; the merchant keeps the remainder | `_collect`, `FEE_MATH_AUDIT.md` |
+| FEE_BPS | The constant `100`. Despite the name it is a divisor: `fee = amount / 100`, which is 1% rounded down; the merchant keeps the remainder | `_collect` |
 | FeeRouter | The contract that receives the 1% fee and holds it until `sweep()` | `src/FeeRouter.sol` |
 | graceSeconds | A plan field stored on-chain and read by nothing: not the contract, the keeper or the API. The pages send 0 | `createPlan`, the `Plan` struct |
 | Invoice | A `Charged` event recorded as a `charges` row: invoiceRef, subscription, amount, fee, transaction hash, block, charge count. Exported as CSV and announced by `invoice.ready` | `GET /api/invoices` |
@@ -57,4 +57,3 @@ The terms Levy's code, API and docs use, in alphabetical order, with where each 
 - [keeper/src/db.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/src/db.ts)
 - [api/src/auth.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/src/auth.ts)
 - [ops/testnet-soak.md](https://github.com/RunTimeAdmin/levy/blob/main/ops/testnet-soak.md)
-- [FEE_MATH_AUDIT.md](https://github.com/RunTimeAdmin/levy/blob/main/FEE_MATH_AUDIT.md)
