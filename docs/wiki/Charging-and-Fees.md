@@ -115,5 +115,4 @@ Moving the treasury takes both steps, so a mistyped address cannot take over the
 - [script/Deploy.s.sol](https://github.com/RunTimeAdmin/levy/blob/main/script/Deploy.s.sol)
 - [test/Levy.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/Levy.t.sol)
 - [test/LevyInvariant.t.sol](https://github.com/RunTimeAdmin/levy/blob/main/test/LevyInvariant.t.sol)
-- [FEE_MATH_AUDIT.md](https://github.com/RunTimeAdmin/levy/blob/main/FEE_MATH_AUDIT.md)
 - [SPEC.md](https://github.com/RunTimeAdmin/levy/blob/main/SPEC.md)

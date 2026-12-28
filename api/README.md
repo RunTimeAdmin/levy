@@ -1,10 +1,8 @@
 # Levy API + Pages
 
 Fastify API over the keeper's SQLite database, plus the merchant dashboard,
-customer portal and checkout page. The API reads no on-chain key and signs no
-transactions (it uses only the webhook signing key), though
-`ops/docker-compose.yml` still gives its container the keeper's `.env`, gas
-key included (`SECURITY_REVIEW.md` §9, item 14): on-chain writes (plan creation, subscribe, pause, resume,
+customer portal and checkout page. The API holds no on-chain key and signs no
+transactions: on-chain writes (plan creation, subscribe, pause, resume,
 cancel, allowance changes) are signed in the user's wallet, and the pages
 build those transactions in the browser.
 
@@ -138,8 +136,7 @@ reverse proxy that rate-limits
 that writes. The server also caps pending challenges at 10,000 and answers 503
 beyond that.
 
-The API never holds the webhook signing key (M-2 in
-`docs/REVIEW_INFRA_2026-10-24.md`). The keeper publishes the public key and its
+The API never holds the webhook signing key. The keeper publishes the public key and its
 id to `LEVY_WEBHOOK_PUBLIC_KEY_PATH` on boot, and `GET /api/webhooks/public-key`
 serves that file, answering 503 until it exists; compose shares it through
 `/data`. Delivery rows carry the keeper's MAC, so a row the API (or anything else

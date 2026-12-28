@@ -34,7 +34,7 @@ On a plan with a trial nothing is pulled at subscribe, but the permit is still r
 
 The owner is always `msg.sender`; there is no `owner` parameter. The signed permit does not name a plan, so if a relayer could submit it, that relayer (or anyone who copied the signature from the mempool) could subscribe the signer to a plan of their own choosing and pull the first cycle at once. An earlier version took an `owner` argument so the keeper could relay. It was removed on 2026-09-25, and relaying could return only with a second signature that binds the plan. `testSubscribeWithPermit2OnlySignerCanSubmit` checks that any other submitter fails.
 
-Someone who sees the signature in the mempool can still call Permit2's `permit` first and burn the nonce. That used to make `subscribeWithPermit2` revert (a low-severity gap, [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md) section 6). Since the fix for finding L-2 of the 2026-10-24 review, the manager catches the failed `permit` and subscribes on the allowance the front-runner set, which is the one the subscriber signed (`testSubscribeWithPermit2SurvivesFrontRunPermit`). It still reverts with Permit2's error when that allowance is below one cycle (`testSubscribeWithPermit2FailedPermitNeedsOneCycleAllowance`) or has expired (`testSubscribeWithPermit2IgnoresExpiredAllowance`). No funds are lost either way.
+Someone who sees the signature in the mempool can still call Permit2's `permit` first and burn the nonce. That used to make `subscribeWithPermit2` revert. Since 2026-10-24 the manager catches the failed `permit` and subscribes on the allowance the front-runner set, which is the one the subscriber signed (`testSubscribeWithPermit2SurvivesFrontRunPermit`). It still reverts with Permit2's error when that allowance is below one cycle (`testSubscribeWithPermit2FailedPermitNeedsOneCycleAllowance`) or has expired (`testSubscribeWithPermit2IgnoresExpiredAllowance`). No funds are lost either way.
 
 ```mermaid
 sequenceDiagram
@@ -95,5 +95,4 @@ The portal's allowance panel and its Revoke button act on the direct allowance o
 - [keeper/src/funds.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/src/funds.ts)
 - [script/Deploy.s.sol](https://github.com/RunTimeAdmin/levy/blob/main/script/Deploy.s.sol)
 - [ops/testnet-soak.md](https://github.com/RunTimeAdmin/levy/blob/main/ops/testnet-soak.md)
-- [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md)
 - [VERIFICATION.md](https://github.com/RunTimeAdmin/levy/blob/main/VERIFICATION.md)

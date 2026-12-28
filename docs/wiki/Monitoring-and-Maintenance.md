@@ -131,7 +131,7 @@ The receiver runs as `levy-soak-hooks` from `ops/soak/docker-compose.yml` on loo
 
 **Loss.** With no database, the keeper rebuilds plans and subscriptions from the chain at start (`backfillAll`). It loses webhook registrations (merchants register again), the delivery log, sessions (users sign in again), charge history older than `LEVY_LOOKBACK_BLOCKS` (raise it to reach the deploy block to re-index charges), and dunning schedules.
 
-The dunning loss is a known open item (`SECURITY_REVIEW.md` section 9; finding 10 of `docs/REVIEW_2026-10-02.md`). The ordinary due query selects only TRIAL and ACTIVE subscriptions, and retries come only from `dunning` rows, so a PAST_DUE subscription with no row is never retried although the contract would still charge it. The review's proposed fix, rebuilding the schedule from on-chain failure counts after a rescan from the deploy block, is not built. A suggested check (not in `monitoring.md`) lists the orphans after any restore:
+The dunning loss is a known issue ([Security](Security.md#known-issues)). The ordinary due query selects only TRIAL and ACTIVE subscriptions, and retries come only from `dunning` rows, so a PAST_DUE subscription with no row is never retried although the contract would still charge it. The proposed fix, rebuilding the schedule from on-chain failure counts after a rescan from the deploy block, is not built. A suggested check (not in `monitoring.md`) lists the orphans after any restore:
 
 ```sql
 SELECT subId FROM subscriptions WHERE status = 2 AND subId NOT IN (SELECT subId FROM dunning);
@@ -180,4 +180,3 @@ Renewal is certbot's job on the host; the repository ships no renewal config. Re
 - [keeper/src/webhooks.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/src/webhooks.ts)
 - [keeper/src/db.ts](https://github.com/RunTimeAdmin/levy/blob/main/keeper/src/db.ts)
 - [api/src/server.ts](https://github.com/RunTimeAdmin/levy/blob/main/api/src/server.ts)
-- [SECURITY_REVIEW.md](https://github.com/RunTimeAdmin/levy/blob/main/SECURITY_REVIEW.md)

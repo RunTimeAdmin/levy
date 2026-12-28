@@ -7,8 +7,8 @@
 #
 # Both services share one SQLite DB, and the webhook public key the keeper
 # publishes, via the levy-data volume. The webhook signing key is on levy-keys,
-# which only the keeper mounts, so a compromised API cannot sign as Levy (M-2,
-# docs/REVIEW_INFRA_2026-10-24.md). The keeper does most of the writing; the API
+# which only the keeper mounts, so a compromised API cannot sign as Levy.
+# The keeper does most of the writing; the API
 # writes webhook registrations and sign-in challenges and sessions. SQLite in WAL
 # mode handles this fine on a single host (both set busy_timeout).
 
@@ -52,10 +52,10 @@ services:
     image: levy-api:latest
     container_name: levy-api
     # No env_file: .env holds LEVY_KEEPER_KEY (the keeper's gas key) and LEVY_RPC_URL,
-    # which the API never reads (SECURITY_REVIEW.md §9 item 14). It gets only what
+    # which the API never reads. It gets only what
     # api/src/server.ts reads, filled in from ops/.env; the Dockerfile sets NODE_ENV and
     # LEVY_API_HOST. Defaults match the keeper's, and an empty value reads as unset.
-    # No webhook signing key either (M-2): the API serves the public key the keeper
+    # No webhook signing key either: the API serves the public key the keeper
     # publishes on the shared volume.
     environment:
       LEVY_PUBLIC_ORIGIN: ${LEVY_PUBLIC_ORIGIN:?set LEVY_PUBLIC_ORIGIN in ops/.env}

@@ -70,7 +70,7 @@ The signature covers this UTF-8 string, built from the headers and the raw body:
 {X-Levy-Timestamp}.{X-Levy-Delivery}.{your webhook id}.{X-Levy-Event}.{raw body}
 ```
 
-One key signs for every merchant. The webhook id is what ties a delivery to one endpoint: without it, a delivery made for one merchant would verify at another merchant's endpoint too (finding H-1 of the 2026-10-24 infrastructure review). Until that review the string was `{timestamp}.{deliveryId}.{event}.{body}` and delivery ids were plain row numbers.
+One key signs for every merchant. The webhook id is what ties a delivery to one endpoint: without it, a delivery made for one merchant would verify at another merchant's endpoint too. Until 2026-10-24 the string was `{timestamp}.{deliveryId}.{event}.{body}` and delivery ids were plain row numbers.
 
 Fetch the public key from `GET /api/webhooks/public-key`. It needs no sign-in and returns `algorithm` (`ed25519`), `keyId`, `publicKey` (SPKI PEM) and the event list. Levy signs with one key per deployment; see [Keeper Configuration](Keeper-Configuration.md) for how the key is created and shared with the API.
 

@@ -55,7 +55,7 @@ The script prints the FeeRouter address, the treasury, a block number (the keepe
 
 ## Current testnet deployment
 
-Arc testnet, chain 5042002, deployed 2026-10-24 in blocks 68869601 and 68869602 from commit `54724d0`, with the fixes from the 2026-10-24 review. `retryGap` reads 1, 3 and 7 days. The deploy used 4.12M gas at 25 gwei, about 0.10 USDC.
+Arc testnet, chain 5042002, deployed 2026-10-24 in blocks 68869601 and 68869602 from commit `54724d0`. `retryGap` reads 1, 3 and 7 days. The deploy used 4.12M gas at 25 gwei, about 0.10 USDC.
 
 | Contract | Address |
 |---|---|
@@ -63,7 +63,7 @@ Arc testnet, chain 5042002, deployed 2026-10-24 in blocks 68869601 and 68869602 
 | FeeRouter | `0x9e62309243da8be600a718a323fbbdfce00f3ce8` |
 | Deployer and treasury | `0xe305652DB35Ed45A567538438c9B29ede7097162` (testnet only) |
 
-Built with solc 0.8.33. `foundry.toml` does not pin the compiler, so another version gives a different metadata tail (`SECURITY_REVIEW.md` section 9, item 12). The source is not yet verified on the explorer. The deployment of 2026-10-03 (block 65201372, SubscriptionManager `0x62a6512335d630ef19fcadb497adf98d883f77c6`, commit `08991fa`) ran soak 1 and is retired: it predates the 2026-10-24 fixes, including the two-step treasury move. Two earlier testnet deployments (blocks 64020204 and 64031023) are superseded and were never used for billing; the README lists them all.
+Built with solc 0.8.33. `foundry.toml` does not pin the compiler, so another version gives a different metadata tail ([Security](Security.md#known-issues), item 12). The source is not yet verified on the explorer. The deployment of 2026-10-03 (block 65201372, SubscriptionManager `0x62a6512335d630ef19fcadb497adf98d883f77c6`, commit `08991fa`) ran soak 1 and is retired: it predates the 2026-10-24 fixes, including the two-step treasury move. Two earlier testnet deployments (blocks 64020204 and 64031023) are superseded and were never used for billing; they are listed [below](#earlier-testnet-deployments).
 
 The contracts have no owner and no upgrade path; the only admin functions are the FeeRouter's two-step treasury move, `proposeTreasury` and `acceptTreasury`. A fix means a new deployment: new addresses in `ops/.env`, a fresh database, and new plans and subscriptions. The soak host did this three times (2026-09-26, 2026-10-03 and 2026-10-24) and kept the old database aside each time.
 
@@ -71,8 +71,8 @@ The contracts have no owner and no upgrade path; the only admin functions are th
 
 - **Retired** after soak 1 (`ops/testnet-soak-1.md`, 2026-10-07 to 2026-10-24, 58 charges): 2026-10-03, block 65201372 (SubscriptionManager `0x62a6512335d630ef19fcadb497adf98d883f77c6`, FeeRouter `0x4819975f4fa3a693ec67539bcb121eb06f280541`, record `run-1790987718240.json`, code `08991fa`). It predates the 2026-10-24 fixes. The keeper no longer charges it and its fees were swept on 2026-10-24; its subscriptions keep whatever allowance their wallets left on it.
 - **Superseded**, never used for billing, and nothing points at them:
-  - 2026-09-26, block 64031023 (SubscriptionManager `0x33c8e7e46583bdfd2e001f55ac1c58bd84eb739f`, FeeRouter `0xa6efee5f5a2eb2afae102f790b4889fcc01fe848`, record `run-1790390636694.json`, code `08dd7b7`; the record itself says `58ed3ba`, the head when forge ran before the fix was committed): recorded failures only a day apart, so a caller could pause a subscription on day 3 instead of day 11 (finding 2 of the 2026-10-02 review). No plan or subscription was ever created on it.
-  - 2026-09-26, block 64020204 (SubscriptionManager `0x9df75ab83bde215f773af982af95b00646318189`, FeeRouter `0x79c6bb4030c688e64efdd2d33f0178e63fdf0b9f`, record `run-1790385119083.json`): predates the H-1 fix.
+  - 2026-09-26, block 64031023 (SubscriptionManager `0x33c8e7e46583bdfd2e001f55ac1c58bd84eb739f`, FeeRouter `0xa6efee5f5a2eb2afae102f790b4889fcc01fe848`, record `run-1790390636694.json`, code `08dd7b7`; the record itself says `58ed3ba`, the head when forge ran before the fix was committed): recorded failures only a day apart, so a caller could pause a subscription on day 3 instead of day 11. No plan or subscription was ever created on it.
+  - 2026-09-26, block 64020204 (SubscriptionManager `0x9df75ab83bde215f773af982af95b00646318189`, FeeRouter `0x79c6bb4030c688e64efdd2d33f0178e63fdf0b9f`, record `run-1790385119083.json`): let a run of failures be recorded back to back in one block.
 
 ## Keeper and API with Docker Compose
 
@@ -153,7 +153,7 @@ The 1% fee accrues in `FeeRouter` until anyone calls `sweep()`, which sends it t
 - **After:** `treasury()` returns the Safe, a `sweep()` lands USDC in it, and one real `charge()` plus a sweep delivers exactly the 1%.
 - **Later:** only the current treasury can call `proposeTreasury`, and it accepts any non-zero address, a plain key included; the new address takes over only when it calls `acceptTreasury`. Treat every `TreasuryProposed` and `TreasuryUpdated` event as something to verify.
 
-`SPEC.md` (M4) lists what comes before mainnet: a soak of at least a week (soak 2, day 0 2026-10-26), manager v2 with an external audit and a soak of its own, Permit2 checked end to end on Arc, and the open items in `SECURITY_REVIEW.md` section 9. See [Security](Security.md).
+`SPEC.md` (M4) lists what comes before mainnet: a soak of at least a week (soak 2, day 0 2026-10-26), manager v2 with an external audit and a soak of its own, Permit2 checked end to end on Arc, and the [known issues](Security.md#known-issues).
 
 ## The public site
 
