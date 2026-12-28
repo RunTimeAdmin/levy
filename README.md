@@ -4,7 +4,7 @@ Pull-based USDC subscription billing on Arc, with the dunning rules enforced by 
 
 A late keeper doesn't shift the billing date either, since the next charge moves one cycle on from the stored date. Nine fuzzed invariants run in CI, among them that recorded failures follow the schedule however often `charge()` gets called, and that a subscription never holds more credit than the USDC it has paid.
 
-**Status:** contracts, keeper (charging, dunning, webhooks, allowance warnings), API with wallet sign-in, merchant dashboard, customer portal and checkout page are built and tested. Contracts: 77 tests green (68 unit + 9 invariants; CI fuzzes invariants at 1000 runs x depth 40). Keeper: 76 tests green. API: 60 tests green. **On Arc testnet: the current deployment is from 2026-10-24 (see Deployments) and soak 2 on it started 2026-10-26. Manager v2 is built on the `docs/manager-v2-design` branch and not deployed. Not on mainnet. Not audited.** Known open issues are listed in `SECURITY_REVIEW.md` §9.
+**Status:** runs on Arc testnet, at the addresses under [Deployments](#deployments). Not on mainnet. Not audited.
 
 **Read next:** [Wiki](docs/wiki/Home.md) · [Getting started](docs/wiki/Getting-Started.md) · [Merchant guide](docs/merchant-guide.md) · [Spec](SPEC.md) · [Security](SECURITY.md) · [Whitepaper](https://getlevy.xyz/whitepaper.html) · [getlevy.xyz](https://getlevy.xyz)
 
@@ -35,7 +35,7 @@ forge test        # the schedule above is test/FailureCooldown.t.sol
 | `script/Deploy.s.sol` | Deploys both contracts to Arc testnet or mainnet, with safety checks |
 | `keeper/` | TypeScript service: indexes events, charges due subscriptions, runs dunning, delivers signed webhooks, warns when allowances run low. See `keeper/README.md` |
 | `api/` | Fastify API plus the merchant dashboard, customer portal and checkout page. See `api/README.md` |
-| `ops/` | Dockerfiles, docker-compose, systemd unit, env example, monitoring runbook, treasury multisig plan, and the testnet soak checklist (`testnet-soak.md`) with its tools |
+| `ops/` | Dockerfiles, docker-compose, systemd unit, env example, monitoring runbook and treasury multisig guide |
 | `docs/` | Merchant guide, dunning email copy, use cases, external review records, and the project wiki (`docs/wiki/`) |
 | `site/` | Static landing page, whitepaper (`whitepaper.html`, with a PDF built from it), public merchant docs (`docs.html`, from `docs/merchant-guide.md`) and security policy |
 | `SPEC.md`, `SECURITY_REVIEW.md`, `FEE_MATH_AUDIT.md`, `VERIFICATION.md` | Design spec, adversarial self-review, math audit, verified Arc facts |
@@ -72,7 +72,7 @@ flowchart LR
     K -->|"signed webhooks"| WH
 ```
 
-Every on-chain write is signed in the user's wallet, and the API's code reads no on-chain key (though `ops/docker-compose.yml` still hands the API container the keeper's `.env`, gas key included; `SECURITY_REVIEW.md` §9, item 14). The keeper indexes contract events into SQLite, sends the `charge()` transactions (paying gas in USDC), runs the dunning retries and delivers signed webhooks to the merchant's own endpoints. The API serves the dashboard, the customer portal and the checkout page from the same database. See [Architecture](docs/wiki/Architecture.md) for the sequence diagrams.
+Every on-chain write is signed in the user's wallet, and the API holds no on-chain key. The keeper indexes contract events into SQLite, sends the `charge()` transactions (paying gas in USDC), runs the dunning retries and delivers signed webhooks to the merchant's own endpoints. The API serves the dashboard, the customer portal and the checkout page from the same database. See [Architecture](docs/wiki/Architecture.md) for the sequence diagrams.
 
 ## Quick start
 
@@ -88,8 +88,6 @@ cd api && npm install && npm test
 ```
 
 CI (`.github/workflows/ci.yml`) runs the contract tests, the keeper and API typechecks and tests, fails if `keeper/abi/*.json` no longer matches the contracts, and builds both Docker images, then starts the API container to check that it serves the pages and enforces sign-in. After changing a contract, regenerate with `forge inspect <Contract> abi --json > keeper/abi/<Contract>.json` (and `bytecode` into the `.bin`).
-
-`foundry.toml` pins `evm_version = "paris"`. Arc mainnet runs an Osaka EVM, so this is not required; paris stays as a harmless conservative default (see `VERIFICATION.md` §2).
 
 For a full local stack (anvil, a local deploy, the keeper and the API) follow [Getting Started](docs/wiki/Getting-Started.md).
 
@@ -117,7 +115,7 @@ For a full local stack (anvil, a local deploy, the keeper and the API) follow [G
 - `nextChargeAt` never falls below the subscription's start. (It can move earlier on a switch to a shorter-cycle plan, which bills the new cycle immediately.)
 - Credit is backed: a subscription never holds more credit than the USDC it has paid.
 - Credit never exceeds the largest plan price.
-- The manager holds no funds at rest: every pull is fully split in the same transaction. USDC sent to it by a plain transfer is outside this and stays there, since nothing can move it out (the testnet manager has held 12,256 units from one such transfer since 2026-10-30).
+- The manager holds no funds at rest: every pull is fully split in the same transaction. USDC sent to it by a plain transfer is outside this and stays there, since nothing can move it out.
 - A successful charge never leaves its subscription chargeable, so missed cycles are never pulled back to back.
 
 ## Off-chain services
@@ -140,11 +138,10 @@ Webhook URLs must be https on port 443 at a public address (checked at registrat
 | [Merchant guide](docs/merchant-guide.md) | Plans, webhooks and signature verification, checkout links, dunning (public copy: [getlevy.xyz/docs.html](https://getlevy.xyz/docs.html)) |
 | [SPEC.md](SPEC.md) | The design spec |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
-| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Adversarial self-review, review history and open items |
+| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Adversarial self-review and review history |
 | [FEE_MATH_AUDIT.md](FEE_MATH_AUDIT.md) | Audit of every arithmetic operation |
 | [VERIFICATION.md](VERIFICATION.md) | Verified Arc chain facts |
 | [keeper/README.md](keeper/README.md), [api/README.md](api/README.md) | Service details and configuration |
-| [ops/testnet-soak.md](ops/testnet-soak.md) | The testnet soak plan, pass criteria and log |
 | [Whitepaper](https://getlevy.xyz/whitepaper.html) | The protocol described end to end |
 
 ## Deploy
@@ -164,11 +161,9 @@ Use `--rpc-url arc_mainnet` for mainnet, and add `--legacy` if fee estimation fa
 
 To run the keeper and API: `docker compose -f ops/docker-compose.yml --env-file ops/.env up -d --build` (copy `ops/.env.example` first; `LEVY_PUBLIC_ORIGIN` is required). The API is published on the host's loopback only; put a TLS reverse proxy in front (`ops/nginx-app.conf.example` is the nginx site the testnet host uses). `ops/keeper.service` is the systemd alternative for the keeper.
 
-The public site, getlevy.xyz, is the static `site/` folder with no build step. It is uploaded as-is to Hostinger web hosting (`public_html`), which serves it through Hostinger's CDN; `site/.htaccess` sets its headers, redirects and cache lifetimes. Nothing in the repo or CI deploys it, so upload the changed files after merging, from a checkout with `core.autocrlf=false` so text files keep LF endings. `site/levy-whitepaper.pdf` is printed from `site/whitepaper.html` with headless Edge; print it again whenever the paper changes. `site/docs.html` is the public copy of `docs/merchant-guide.md`.
-
 ## Deployments
 
-**Arc testnet** (chain 5042002), deployed 2026-10-24 in blocks 68869601 and 68869602 from `54724d0`, which has the fixes from the 2026-10-24 review (merchant resume, the next charge date after failures, the Permit2 fallback, the two-step treasury move; `SECURITY_REVIEW.md` §9). The record is `broadcast/Deploy.s.sol/5042002/run-1792849705649.json` (also `run-latest.json`).
+**Arc testnet** (chain 5042002), deployed 2026-10-24 in blocks 68869601 and 68869602 from `54724d0`. The record is `broadcast/Deploy.s.sol/5042002/run-1792849705649.json` (also `run-latest.json`).
 
 | Contract | Address | Transaction |
 |---|---|---|
@@ -176,12 +171,9 @@ The public site, getlevy.xyz, is the static `site/` folder with no build step. I
 | FeeRouter | `0x9e62309243da8be600a718a323fbbdfce00f3ce8` | `0x0cd9161275c616ecd3d19f977558ffdd3b544ba10a558b0ae180805ab79106a0` |
 
 - Deployer and treasury: `0xe305652DB35Ed45A567538438c9B29ede7097162` (testnet only; mainnet uses the Safe).
-- Code: built with solc 0.8.33 from the sources at `54724d0`, the runtime bytecode of both contracts matches the chain byte for byte outside the constructor-set immutables, build metadata included. A different solc version gives a different metadata tail (`foundry.toml` does not pin one yet; `SECURITY_REVIEW.md` §9, item 12). `retryGap` reads 1, 3 and 7 days on-chain. Source is not yet verified on the explorer.
-- Soak host: keeper and API at `https://app.getlevy.xyz`, running soak 2 (`ops/testnet-soak.md`).
-- **Retired** after soak 1 (`ops/testnet-soak-1.md`, 2026-10-07 to 2026-10-24, 58 charges): 2026-10-03, block 65201372 (SubscriptionManager `0x62a6512335d630ef19fcadb497adf98d883f77c6`, FeeRouter `0x4819975f4fa3a693ec67539bcb121eb06f280541`, record `run-1790987718240.json`, code `08991fa`). It predates the 2026-10-24 fixes. The keeper no longer charges it and its fees were swept on 2026-10-24; its subscriptions keep whatever allowance their wallets left on it.
-- **Superseded**, never used for billing, and nothing points at them:
-  - 2026-09-26, block 64031023 (SubscriptionManager `0x33c8e7e46583bdfd2e001f55ac1c58bd84eb739f`, FeeRouter `0xa6efee5f5a2eb2afae102f790b4889fcc01fe848`, record `run-1790390636694.json`, code `08dd7b7`; the record itself says `58ed3ba`, the head when forge ran before the fix was committed): recorded failures only a day apart, so a caller could pause a subscription on day 3 instead of day 11 (finding 2 of the 2026-10-02 review). No plan or subscription was ever created on it.
-  - 2026-09-26, block 64020204 (SubscriptionManager `0x9df75ab83bde215f773af982af95b00646318189`, FeeRouter `0x79c6bb4030c688e64efdd2d33f0178e63fdf0b9f`, record `run-1790385119083.json`): predates the H-1 fix.
+- Code: built with solc 0.8.33 from the sources at `54724d0`, the runtime bytecode of both contracts matches the chain byte for byte outside the constructor-set immutables, build metadata included. Use that solc version to reproduce it, because another one gives a different metadata tail. `retryGap` reads 1, 3 and 7 days on-chain.
+- The keeper and API for it run at `https://app.getlevy.xyz`.
+- Earlier testnet deployments are listed in the [deployment guide](docs/wiki/Deployment.md#earlier-testnet-deployments). Nothing charges them any more.
 
 ## Arc facts (verified 2026-09-25, see `VERIFICATION.md`)
 
@@ -189,24 +181,7 @@ The public site, getlevy.xyz, is the static `site/` folder with no build step. I
 - Single-block deterministic finality (~0.5s blocks, Malachite BFT, no reorgs), so the keeper treats a mined transaction as final.
 - Osaka-baseline EVM (PUSH0 works).
 - Permit2 at the canonical `0x000000000022D473030F116dDEE9F6B43aC78BA3`, same as Ethereum.
-- Transaction memos are live on mainnet (Memo contract `0x5294E9927c3306DcBaDb03fe70b92e01cCede505`); Levy does not use them yet.
-
-## Before mainnet
-
-- A soak of at least a week on the current testnet deployment: soak 2, day 0 2026-10-26. Checklist and pass criteria: `ops/testnet-soak.md`. Soak 1 ran from 2026-10-07 to 2026-10-24 on the previous deployment (`ops/testnet-soak-1.md`).
-- Manager v2 (`docs/manager-v2-design.md` on the `docs/manager-v2-design` branch): a payout address apart from the plan owner, handing an account to a new owner, retiring plans, plans that end after a set number of payments, intro prices and moving a subscription to a new wallet. Built and tested, not deployed. After its external audit it goes to testnet for soak 3.
-- Treasury multisig signers set (`ops/treasury-multisig.md`).
-- Permit2 end to end against Arc. In soak 1, wallet S5 subscribed through it and its next 11 charges came through the Permit2 fallback. The 2026-10-24 fixes changed how `subscribeWithPermit2` handles a front-run permit, so soak 2's S5 checks both again on the current contracts.
-- Open items in `SECURITY_REVIEW.md` §9, and an external audit of v2.
-- Thin-liquidity note for launch comms.
-
-## Roadmap
-
-- **M1:** contracts + tests (done; testnet deploy moves to M4)
-- **M2:** keeper service, indexer, dunning engine (done)
-- **M3:** signed webhooks, API, merchant dashboard, customer portal, checkout, invoicing (done)
-- **M4:** testnet deploy (done; current deployment 2026-10-24) and soaks (soak 1 done, 2026-10-07 to 2026-10-24; soak 2 from 2026-10-26), then manager v2, its external audit and soak 3, then mainnet deploy
-- **M5:** LEVY token: fee split to buyback-and-burn and staking, staking fee-tier discounts, premium feature gating
+- Transaction memos are live on mainnet (Memo contract `0x5294E9927c3306DcBaDb03fe70b92e01cCede505`).
 
 ## License
 

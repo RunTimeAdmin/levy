@@ -67,6 +67,13 @@ Built with solc 0.8.33. `foundry.toml` does not pin the compiler, so another ver
 
 The contracts have no owner and no upgrade path; the only admin functions are the FeeRouter's two-step treasury move, `proposeTreasury` and `acceptTreasury`. A fix means a new deployment: new addresses in `ops/.env`, a fresh database, and new plans and subscriptions. The soak host did this three times (2026-09-26, 2026-10-03 and 2026-10-24) and kept the old database aside each time.
 
+## Earlier testnet deployments
+
+- **Retired** after soak 1 (`ops/testnet-soak-1.md`, 2026-10-07 to 2026-10-24, 58 charges): 2026-10-03, block 65201372 (SubscriptionManager `0x62a6512335d630ef19fcadb497adf98d883f77c6`, FeeRouter `0x4819975f4fa3a693ec67539bcb121eb06f280541`, record `run-1790987718240.json`, code `08991fa`). It predates the 2026-10-24 fixes. The keeper no longer charges it and its fees were swept on 2026-10-24; its subscriptions keep whatever allowance their wallets left on it.
+- **Superseded**, never used for billing, and nothing points at them:
+  - 2026-09-26, block 64031023 (SubscriptionManager `0x33c8e7e46583bdfd2e001f55ac1c58bd84eb739f`, FeeRouter `0xa6efee5f5a2eb2afae102f790b4889fcc01fe848`, record `run-1790390636694.json`, code `08dd7b7`; the record itself says `58ed3ba`, the head when forge ran before the fix was committed): recorded failures only a day apart, so a caller could pause a subscription on day 3 instead of day 11 (finding 2 of the 2026-10-02 review). No plan or subscription was ever created on it.
+  - 2026-09-26, block 64020204 (SubscriptionManager `0x9df75ab83bde215f773af982af95b00646318189`, FeeRouter `0x79c6bb4030c688e64efdd2d33f0178e63fdf0b9f`, record `run-1790385119083.json`): predates the H-1 fix.
+
 ## Keeper and API with Docker Compose
 
 ```bash
@@ -146,7 +153,11 @@ The 1% fee accrues in `FeeRouter` until anyone calls `sweep()`, which sends it t
 - **After:** `treasury()` returns the Safe, a `sweep()` lands USDC in it, and one real `charge()` plus a sweep delivers exactly the 1%.
 - **Later:** only the current treasury can call `proposeTreasury`, and it accepts any non-zero address, a plain key included; the new address takes over only when it calls `acceptTreasury`. Treat every `TreasuryProposed` and `TreasuryUpdated` event as something to verify.
 
-Before mainnet the README also requires a soak of at least a week (soak 2, day 0 2026-10-26), manager v2 with an external audit and a soak of its own, Permit2 checked end to end on Arc, and the open items in `SECURITY_REVIEW.md` section 9 dealt with. See [Security](Security.md).
+`SPEC.md` (M4) lists what comes before mainnet: a soak of at least a week (soak 2, day 0 2026-10-26), manager v2 with an external audit and a soak of its own, Permit2 checked end to end on Arc, and the open items in `SECURITY_REVIEW.md` section 9. See [Security](Security.md).
+
+## The public site
+
+The public site, getlevy.xyz, is the static `site/` folder with no build step. It is uploaded as-is to Hostinger web hosting (`public_html`), which serves it through Hostinger's CDN; `site/.htaccess` sets its headers, redirects and cache lifetimes. Nothing in the repo or CI deploys it, so upload the changed files after merging, from a checkout with `core.autocrlf=false` so text files keep LF endings. `site/levy-whitepaper.pdf` is printed from `site/whitepaper.html` with headless Edge; print it again whenever the paper changes. `site/docs.html` is the public copy of `docs/merchant-guide.md`.
 
 ## Source files
 
