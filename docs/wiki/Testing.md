@@ -4,13 +4,13 @@ Levy has three automated suites and one live test. Foundry tests cover the contr
 
 ## Totals
 
-The counts come from the test sources and match the README.
+The counts come from the test sources.
 
 | Suite | Tests | Made up of |
 |---|---|---|
 | Contracts | 77 | 68 unit tests (52 + 9 + 7) and 9 invariants |
-| Keeper | 76 | 65 unit tests and 11 anvil integration tests |
-| API | 60 | 37 endpoint tests and 23 wallet-encoding tests |
+| Keeper | 81 | 70 unit tests and 11 anvil integration tests |
+| API | 63 | 38 endpoint tests and 25 wallet tests |
 
 ## Contract tests
 
@@ -52,7 +52,7 @@ The counts come from the test sources and match the README.
 
 | File | Tests | Covers |
 |---|---|---|
-| `webhooks.test.ts` | 31 | Canonical JSON; Ed25519 signing; key loading from file, base64 seed and PEM; the 1m, 5m, 15m, 1h, then 6h backoff and the 24 h dead letter; event mapping; fan-out and fairness; live HTTP delivery (signature headers, redirects and private addresses refused, an endless body, parallel endpoints, one request at a time per endpoint, coarse errors); webhook URL policy |
+| `webhooks.test.ts` | 36 | Canonical JSON; Ed25519 signing; key loading from file, base64 seed and PEM; moving an older key without ever replacing one; the published public key; signing only the rows the keeper queued; the 1m, 5m, 15m, 1h, then 6h backoff and the 24 h dead letter; event mapping; fan-out and fairness; live HTTP delivery (signature headers, redirects and private addresses refused, an endless body, parallel endpoints, one request at a time per endpoint, coarse errors); webhook URL policy |
 | `config.test.ts` | 15 | Configuration defaults and valid values, ten bad values refused at startup instead of loading as NaN or 0, and the RPC URL's key kept out of logs and errors |
 | `dunning.test.ts` | 6 | Retry times of 1, 3 and 7 days, clamping, persistence |
 | `dedup.test.ts` | 4 | Collapsing duplicate USDC transfer logs (EIP-7708) |
@@ -67,9 +67,9 @@ The integration test spawns `anvil --port 8546` (chain 31337), reads its printed
 
 ## API tests
 
-`api.test.ts` (37) starts the real Fastify server on an ephemeral port over a seeded temporary SQLite database, with three real keys (a merchant, a subscriber and a second merchant) that sign in with genuine EIP-4361 signatures. Groups: `formatUsdc` (1); sign-in (6: message bound to origin and chain, the sign-in and logout round trip, reused nonce, wrong wallet, malformed input, every private endpoint demanding a session); cookie sessions (5: `__Host-` cookie attributes, origin check on writes, logout, the local http variant); public endpoints (5); data scoped to the signed-in address (6); webhook management (7: scoping, unsafe URLs, URLs over 2048 characters, the 5-per-merchant cap, also under concurrent registrations); configuration (3: the production origin requirement, a plain origin normalized, anything else refused); static pages and their headers (4: the pages, their Content-Security-Policy, none on API responses, nosniff everywhere and no-store on the API). See [Authentication](Authentication.md) and [API Reference](API-Reference.md).
+`api.test.ts` (38) starts the real Fastify server on an ephemeral port over a seeded temporary SQLite database, with three real keys (a merchant, a subscriber and a second merchant) that sign in with genuine EIP-4361 signatures. Groups: `formatUsdc` (1); sign-in (6: message bound to origin and chain, the sign-in and logout round trip, reused nonce, wrong wallet, malformed input, every private endpoint demanding a session); cookie sessions (5: `__Host-` cookie attributes, origin check on writes, logout, the local http variant); public endpoints (6, among them the webhook public key, which answers 503 until the keeper has published one); data scoped to the signed-in address (6); webhook management (7: scoping, unsafe URLs, URLs over 2048 characters, the 5-per-merchant cap, also under concurrent registrations); configuration (3: the production origin requirement, a plain origin normalized, anything else refused); static pages and their headers (4: the pages, their Content-Security-Policy, none on API responses, nosniff everywhere and no-store on the API). See [Authentication](Authentication.md) and [API Reference](API-Reference.md).
 
-`wallet.test.ts` (23) guards the hand-written browser code in `api/public/wallet.js` against the contract ABIs in `keeper/abi/`: 10 function selectors, the event topics, the getter field order and the `createPlan` argument order. It also covers the plan-change quote, plain-language wallet errors, exact USDC amounts, the check that the wallet is really on Arc, a missing receipt reported as unknown, reverted transactions, and the faucet and explorer links. See [Dashboard, Portal and Checkout](Dashboard-Portal-and-Checkout.md).
+`wallet.test.ts` (25) guards the hand-written browser code in `api/public/wallet.js` against the contract ABIs in `keeper/abi/`: 10 function selectors, the event topics, the getter field order and the `createPlan` argument order. It also covers the plan-change quote, plain-language wallet errors, exact USDC amounts, the check that the wallet is really on Arc, the refusal of a missing, malformed or zero target or spender before the wallet is asked to sign, a missing receipt reported as unknown, reverted transactions, and the faucet and explorer links. See [Dashboard, Portal and Checkout](Dashboard-Portal-and-Checkout.md).
 
 ## Continuous integration
 
@@ -104,11 +104,11 @@ forge test --match-path test/FailureCooldown.t.sol
 
 cd keeper && npm ci
 npx tsc --noEmit                      # typecheck
-npm test                              # 76 tests; the integration test needs anvil on PATH
+npm test                              # 81 tests; the integration test needs anvil on PATH
 npm run test:integration              # the anvil test alone
 node --import tsx --test test/dunning.test.ts   # one file
 
-cd api && npm ci && npx tsc --noEmit && npm test    # 60 tests
+cd api && npm ci && npx tsc --noEmit && npm test    # 63 tests
 ```
 
 Node 24 is expected (22.13 or later also works, since `node:sqlite` is built in). Foundry provides `forge` and `anvil`. See [Getting Started](Getting-Started.md) for the full setup.
