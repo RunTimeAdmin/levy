@@ -204,7 +204,7 @@ Remove the soak-only pieces from the host:
 - [x] The sweep moved exactly the fees collected to the treasury: `Swept(580000)`, 0.58 USDC, on 2026-10-24
 - [x] Keeper gas about 0.002 to 0.003 USDC per charge, as the whitepaper states: 0.193 USDC over 60 transactions, about 0.0032 each, failed retries included
 
-When every box is ticked, the soak item under "Before mainnet" in the README is done.
+When every box is ticked, the soak in `SPEC.md`'s M4 is done.
 
 **Result.** Closed on 2026-10-24, unfinished, so that the fixes from the
 2026-10-24 review could be deployed and soaked. Everything that ran behaved as

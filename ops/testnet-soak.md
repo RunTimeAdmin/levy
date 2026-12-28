@@ -239,7 +239,7 @@ Remove the soak-only pieces from the host:
 - [ ] On-chain totals, the database's invoices and the CSV agree to the unit
 - [ ] Keeper gas about 0.002 to 0.003 USDC per charge, as the whitepaper states
 
-When every box is ticked, the soak item under "Before mainnet" in the README is done.
+When every box is ticked, the soak in `SPEC.md`'s M4 is done.
 
 ## Log
 
