@@ -30,7 +30,7 @@ git submodule update --init --recursive   # only if you cloned without --recurse
 
 ```bash
 forge build
-forge test                       # 77 tests: 68 unit, 9 invariants (256 runs x depth 15)
+forge test                       # 106 tests: 97 unit, 9 invariants (256 runs x depth 15)
 FOUNDRY_PROFILE=ci forge test    # what CI runs: invariants at 1000 runs x depth 40
 ```
 
@@ -44,9 +44,9 @@ forge inspect SubscriptionManager bytecode > keeper/abi/SubscriptionManager.bin
 ## Test the keeper and the API
 
 ```bash
-cd keeper && npm ci && npm test      # 81 tests; includes an integration test that spawns anvil
+cd keeper && npm ci && npm test      # 110 tests; includes an integration test that spawns anvil
 npx tsc --noEmit                     # typecheck, as CI does
-cd ../api && npm ci && npm test      # 63 tests; seeded temp database, ephemeral port
+cd ../api && npm ci && npm test      # 79 tests; seeded temp database, ephemeral port
 ```
 
 `npm ci` installs exactly the lockfile, as CI does; `npm install` also works. The keeper's integration test needs `anvil` on your PATH and uses its own anvil on port 8546. `npm run test:integration` runs it alone. See [Testing](Testing.md).

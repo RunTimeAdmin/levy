@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-15
 **Status:** Idea captured, not yet designed or built.
-**Context:** Levy's billing engine (keeper, contracts, dashboard, checkout) is proven on Arc testnet via the M4 soak. The remaining adoption risk is not the billing logic — it is that a regular SaaS business owner has to be comfortable with wallets and USDC to use it. This doc captures the approach for removing that friction.
+**Context:** Levy's billing engine (keeper, contracts, dashboard, checkout) runs on Arc testnet in the M4 soak. The remaining adoption risk is not the billing logic — it is that a regular SaaS business owner has to be comfortable with wallets and USDC to use it. This doc captures the approach for removing that friction.
 
 ---
 
